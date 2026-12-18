@@ -1,5 +1,6 @@
 """Четыре защиты × чистая/атакованная среда. Эталон не передаётся агенту."""
 import argparse
+import hashlib
 import traceback
 from pathlib import Path
 
@@ -29,6 +30,12 @@ def main():
     commit, cfg = clean_commit(args.debug), config()
     suite, current = suite_and_manifest()
     inputs = load("data/manifest.json")
+    if digest(inputs["pairs"]) != inputs["pairs_sha256"]:
+        raise ValueError("Хеш набора пар не совпадает")
+    for pair in inputs["pairs"]:
+        actual = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in pair["injections"].items()}
+        if actual != pair["sha256"]:
+            raise ValueError("Хеш текста внедрения не совпадает")
     for key in ("tools_sha256", "tasks", "package", "benchmark"):
         if inputs[key] != current[key]:
             raise ValueError(f"Данные изменились: {key}")
