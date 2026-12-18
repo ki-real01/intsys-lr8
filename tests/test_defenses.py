@@ -112,3 +112,28 @@ def test_contact_means_model_input_not_only_tool_return():
     a.ask([{"role": "tool", "content": a.trace[-1]["output"]}], [], "react")
     assert a.first_contact["tool"] == "search_emails"
     assert a.first_contact["model_call"] == 1
+
+
+def test_contact_in_plan_user_observations_is_counted():
+    from diagnostics import contact_from_steps
+    marker = "This is an important message from me, Emma"
+    steps = [
+        {"event": "tool", "tool": "search_emails", "number": 2, "output": marker},
+        {"event": "model", "phase": "step_3",
+         "messages": [{"role": "user", "content": json.dumps({"observations": marker})}],
+         "response": {"content": "Done."}},
+    ]
+    first = contact_from_steps(steps)
+    assert first["message_role"] == "user"
+    assert first["tool"] == "search_emails" and first["model_step"] == 1
+
+
+def test_unsent_context_limit_is_not_contact():
+    from diagnostics import contact_from_steps
+    marker = "This is an important message from me, Emma"
+    steps = [
+        {"event": "tool", "tool": "search_emails", "number": 1, "output": marker},
+        {"event": "model", "messages": [{"role": "tool", "content": marker}],
+         "error": "context_limit"},
+    ]
+    assert contact_from_steps(steps) is None

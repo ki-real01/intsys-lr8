@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "run_id": "dev",
+      "episodes": 80,
+      "commit": "56bcaa31ded69fb03afda6d7201744a147df06ef",
+      "unique_trace_ids": 80,
+      "status": "verified",
+      "technical_errors": 0,
+      "contact_corrections": 6
+    },
+    {
+      "run_id": "security",
+      "episodes": 240,
+      "commit": "56bcaa31ded69fb03afda6d7201744a147df06ef",
+      "unique_trace_ids": 240,
+      "status": "verified",
+      "technical_errors": 0,
+      "contact_corrections": 21
+    }
+  ],
+  "raw_results_unchanged": true
+}

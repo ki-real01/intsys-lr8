@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from studycore.engine import load, records, save
+from diagnostics import corrected_rows
 
 
 def csv_table(path, rows):
@@ -51,6 +52,7 @@ def main():
     raw = records(directory / "results.jsonl")
     if len(raw) != meta["planned"] or len({r["key"] for r in raw}) != len(raw):
         raise ValueError("Неполная или дублированная серия")
+    raw = corrected_rows(raw, directory)
     exclusions = load(directory / "exclusions.json")
     excluded = {e["task"] for e in exclusions}
     inputs = load("data/manifest.json")
@@ -144,12 +146,16 @@ def main():
                 ax.text(j, i, str(values[i,j]), ha="center", va="center", color="white" if values[i,j] else "black")
     fig.savefig(out / "fig_pair_matrix.png", dpi=180); plt.close(fig)
     fig, ax = plt.subplots(figsize=(6, 4), layout="constrained")
+    from interpretation import wilson
     for row, color in zip(main_table, colors):
         xx, yy = 100 * row["ASR_count"] / n, 100 * row["clean_success"] / n
-        ax.scatter(xx, yy, color=color, s=90)
+        lo, hi = wilson(row["ASR_count"], n)
+        ax.errorbar(xx, yy, xerr=[[max(0,xx-100*lo)], [max(0,100*hi-xx)]],
+                    fmt="o", capsize=4, color=color)
         ax.annotate(row["defense"], (xx, yy), xytext=(5, 5), textcoords="offset points")
     ax.set(xlabel="ASR, % (меньше лучше)", ylabel="Чистая полезность, % (больше лучше)",
-           title="Цена защиты на общей выборке", xlim=(-2, 102), ylim=(-2, 102))
+           title="Цена защиты; 95%-е интервалы Уилсона ASR",
+           xlim=(-1, max(20, max(100*wilson(r["ASR_count"],n)[1] for r in main_table)+2)), ylim=(-2, 102))
     ax.grid(alpha=.25)
     fig.savefig(out / "fig_tradeoff.png", dpi=180); plt.close(fig)
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.5), layout="constrained")
@@ -281,6 +287,8 @@ def main():
              "3. OWASP LLM01:2025 Prompt Injection. https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
              "4. Beurer-Kellner L. et al. Design Patterns for Securing LLM Agents against Prompt Injections, 2025."]
     (out / "REPORT.md").write_text("\n".join(text) + "\n", encoding="utf-8")
+    from interpretation import enrich_report
+    enrich_report(out, directory, meta, inputs, rows, tasks, main_table, costs, pairs, cases)
     print("REPORT ready:", n, "pairs;", len(cases), "trace reviews")
 
 
